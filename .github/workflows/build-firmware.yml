@@ -439,12 +439,13 @@ jobs:
           for a in json.load(open(sys.argv[1], encoding="utf-8"))["assets"]:
               name = a["name"]
               if model_re and re.search(r"\.(bin|itb)$", name) and re.search(model_re, name):
-                  print(str(a["id"]) + "\t" + name)
+                  # gh release view --json assets 的 id 是 GraphQL node_id，删除要用 apiUrl
+                  print(a["apiUrl"] + "\t" + name)
           PY
-          while IFS=$'\t' read -r aid aname; do
-            [ -n "$aid" ] || continue
+          while IFS=$'\t' read -r aurl aname; do
+            [ -n "$aurl" ] || continue
             echo "删除旧镜像包: $aname"
-            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/$aid" >/dev/null
+            gh api -X DELETE "$aurl" >/dev/null || echo "警告: 删除旧镜像包 $aname 失败，已跳过"
           done < "$tmp/old-images.tsv"
           rm -rf "$tmp"
 

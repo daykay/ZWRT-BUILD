@@ -472,6 +472,17 @@ build_target() {
 	grep -q '^CONFIG_CCACHE=y' .config || printf 'CONFIG_CCACHE=y\n' >> .config
 	make defconfig
 
+	if [[ "$target" == "ac2100" ]]; then
+		# 上游 master 为 zmesh / zmesh-agent 设置 -Wframe-larger-than=1408 且 -Werror，
+		# mipsel_24kc(-mips16) 下 proto_tplink_tpds.c:tp_refresh_token_seeds() 栈帧 1888 B 会编译失败
+		for mk in package/fxfall/zmesh/zmesh/Makefile \
+		          package/fxfall/zmesh-agent/zmesh-agent/Makefile; do
+			if [[ -f "$mk" ]]; then
+				sed -i 's/-Wframe-larger-than=1408/-Wframe-larger-than=2048/g' "$mk"
+			fi
+		done
+	fi
+
 	make download -j"$JOBS"
 	find dl -size -1024c -exec rm -f {} \;
 

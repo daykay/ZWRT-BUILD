@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# SK-D840N / AC2100 ZWRT 本地编译脚本（兼容 Debian / Ubuntu）
+# SK-D840N ZWRT 本地编译脚本（兼容 Debian / Ubuntu）
 # 参考 .github/workflows/build-firmware.yml：
 #   - 每次运行都会拉取 fxfall/ZWRT master 最新提交并重置工作区
-#   - 编译 SK-D840N 与 AC2100 固件，复用 .ccache 与 dl 缓存
-#   - 生成产物与发布说明，并自动创建 / 更新 GitHub Release（tag 为日期 YYYY-MM-DD，当天所有机型合并到一个 Release；不删除历史 Release）
+#   - 编译 SK-D840N 固件，复用 .ccache 与 dl 缓存
+#   - 生成产物与发布说明，并自动创建 / 更新 GitHub Release（tag 为日期 YYYY-MM-DD；不删除历史 Release）
 #
 # 用法:
-#   ./build.sh [选项] [all|sk-d840n|ac2100...]     # 默认 all
+#   ./build.sh [选项] [all|sk-d840n]     # 默认 all
 #
 # 常用环境变量:
 #   GITHUB_TOKEN / GH_TOKEN   GitHub Token（release 权限）；也可先 gh auth login
@@ -43,7 +43,6 @@ usage() {
 目标:
   all        编译全部目标（默认）
   sk-d840n   仅编译 Skyworth SK-D840N
-  ac2100     仅编译 Xiaomi Mi Router AC2100
 
 选项:
   -j, --jobs N   并行编译任务数（默认 nproc）
@@ -452,13 +451,6 @@ build_target() {
 			image_prefix="zwrt-zte-zx279133"
 			initramfs_suffix="initramfs.itb"
 			;;
-		ac2100)
-			config="configs/ac2100.config"
-			model="xiaomi_mi-router-ac2100"
-			target_dir="ramips/mt7621"
-			image_prefix="zwrt-ramips-mt7621"
-			initramfs_suffix="initramfs-kernel.bin"
-			;;
 		*)
 			die "未知目标: $target"
 			;;
@@ -471,37 +463,6 @@ build_target() {
 	grep -q '^CONFIG_DEVEL=y' .config || printf '\nCONFIG_DEVEL=y\n' >> .config
 	grep -q '^CONFIG_CCACHE=y' .config || printf 'CONFIG_CCACHE=y\n' >> .config
 	make defconfig
-
-	if [[ "$target" == "ac2100" ]]; then
-		# 移除上游为本平台之外的 ZTE/Connac2/3 芯片追加的 mt76 补丁：
-		# 240 依赖 ZTE kernel 7.3 的 mtk_wed.h 扩展，310 与 mt76 上游源码行号不匹配；
-		# MT7621 仅用 mt7603e/mt7615e，这些补丁均不适用
-		for p in 240-wed-direct-wfdma-host-txfree-and-wifi7-mlo.patch \
-		         310-mt7915-l1-recovery-timeout-and-sta-wait.patch \
-		         311-mt7996-l1-recovery-timeout.patch \
-		         314-mt7990-A-MSDU-limit-for-VHT-stations.patch \
-		         316-mt7990-separate-station-indices-per-band.patch; do
-			rm -f "package/kernel/mt76/patches/$p"
-		done
-		# 原版 mt76 源码引用 backports-6.18 没有的 no_flow_learn 与 NL80211_IFTYPE_NAN_DATA，
-		# 补一个仅适配这两处的小补丁
-		rm -f package/kernel/mt76/patches/901-ac2100-drop-no-flow-learn.patch
-		cat > package/kernel/mt76/patches/901-ac2100-backports-compat.patch <<'EOF'
-diff --git a/mac80211.c b/mac80211.c
---- a/mac80211.c
-+++ b/mac80211.c
-@@ -1419 +1419,0 @@
--	status->no_flow_learn = mstat.no_flow_learn;
-diff --git a/tx.c b/tx.c
---- a/tx.c
-+++ b/tx.c
-@@ -840 +840 @@
--		     info->control.vif->type == NL80211_IFTYPE_NAN_DATA) &&
-+             info->control.vif->type == NL80211_IFTYPE_NAN) &&
-EOF
-		# 清理已应用过该补丁的 mt76 解包目录，确保重新解包编译
-		rm -rf "$ZWRT_DIR/build_dir/target-mipsel_24kc_musl/linux-ramips_mt7621/mt76-"*
-	fi
 
 	make download -j"$JOBS"
 	find dl -size -1024c -exec rm -f {} \;
@@ -569,7 +530,7 @@ while [[ $# -gt 0 ]]; do
 			SKIP_DEPS=1
 			shift
 			;;
-		all|sk-d840n|ac2100)
+		all|sk-d840n)
 			REQ_TARGETS+=("$1")
 			shift
 			;;
@@ -594,7 +555,6 @@ add_target() {
 for t in "${REQ_TARGETS[@]}"; do
 	if [[ "$t" == "all" ]]; then
 		add_target sk-d840n
-		add_target ac2100
 	else
 		add_target "$t"
 	fi

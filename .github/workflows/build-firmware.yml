@@ -13,7 +13,6 @@ on:
         options:
           - all
           - sk-d840n
-          - ac2100
         default: "all"
 
 permissions:
@@ -45,14 +44,6 @@ jobs:
                   "image_prefix": "zwrt-zte-zx279133",
                   "initramfs_suffix": "initramfs.itb",
               },
-              "ac2100": {
-                  "key": "ac2100",
-                  "config": "configs/ac2100.config",
-                  "model": "xiaomi_mi-router-ac2100",
-                  "target_dir": "ramips/mt7621",
-                  "image_prefix": "zwrt-ramips-mt7621",
-                  "initramfs_suffix": "initramfs-kernel.bin",
-              },
           }
 
           selected = os.environ.get("TARGETS", "all") or "all"
@@ -80,7 +71,7 @@ jobs:
       # 按编译器内容哈希校验（避免 CI 每次重建 toolchain 时间戳变化导致 ccache 失效）
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: file_macro,locale,time_macros
-      # 两个目标各自缓存，单份上限 2G，避免超出 GitHub 仓库免费 10 GB 缓存总额
+      # 缓存上限 2G，避免超出 GitHub 仓库免费 10 GB 缓存总额
       CCACHE_MAXSIZE: 2G
 
     steps:
@@ -188,37 +179,6 @@ jobs:
           grep -q '^CONFIG_CCACHE=y' zwrt/.config || printf 'CONFIG_CCACHE=y\n' >> zwrt/.config
           cd zwrt
           make defconfig
-
-      - name: AC2100 / mipsel 本地编译绕过
-        if: matrix.key == 'ac2100'
-        working-directory: zwrt
-        run: |
-          # 移除上游为本平台之外的 ZTE/Connac2/3 芯片追加的 mt76 补丁：
-          # 240 依赖 ZTE kernel 7.3 的 mtk_wed.h 扩展，310 与 mt76 上游源码行号不匹配；
-          # MT7621 仅用 mt7603e/mt7615e，这些补丁均不适用
-          for p in 240-wed-direct-wfdma-host-txfree-and-wifi7-mlo.patch \
-                   310-mt7915-l1-recovery-timeout-and-sta-wait.patch \
-                   311-mt7996-l1-recovery-timeout.patch \
-                   314-mt7990-A-MSDU-limit-for-VHT-stations.patch \
-                   316-mt7990-separate-station-indices-per-band.patch; do
-            rm -f "package/kernel/mt76/patches/$p"
-          done
-          # 原版 mt76 源码引用 backports-6.18 没有的 no_flow_learn 与 NL80211_IFTYPE_NAN_DATA，
-          # 补一个仅适配这两处的小补丁
-          rm -f package/kernel/mt76/patches/901-ac2100-drop-no-flow-learn.patch
-          cat > package/kernel/mt76/patches/901-ac2100-backports-compat.patch <<'EOF'
-diff --git a/mac80211.c b/mac80211.c
---- a/mac80211.c
-+++ b/mac80211.c
-@@ -1419 +1419,0 @@
--	status->no_flow_learn = mstat.no_flow_learn;
-diff --git a/tx.c b/tx.c
---- a/tx.c
-+++ b/tx.c
-@@ -840 +840 @@
--		     info->control.vif->type == NL80211_IFTYPE_NAN_DATA) &&
-+             info->control.vif->type == NL80211_IFTYPE_NAN) &&
-EOF
 
       - name: 下载源码
         working-directory: zwrt

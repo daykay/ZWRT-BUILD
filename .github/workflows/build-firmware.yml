@@ -193,15 +193,6 @@ jobs:
         if: matrix.key == 'ac2100'
         working-directory: zwrt
         run: |
-          # 上游 master 为 zmesh / zmesh-agent 设置 -Wframe-larger-than=1408 且 -Werror，
-          # mipsel_24kc(-mips16) 下 proto_tplink_tpds.c:tp_refresh_token_seeds() 栈帧 1888 B 会编译失败
-          for mk in package/fxfall/zmesh/zmesh/Makefile \
-                    package/fxfall/zmesh-agent/zmesh-agent/Makefile; do
-            if [ -f "$mk" ]; then
-              sed -i 's/-Wframe-larger-than=1408/-Wframe-larger-than=2048/g' "$mk"
-            fi
-          done
-          grep -n 'frame-larger-than' package/fxfall/zmesh/zmesh/Makefile || true
           # 移除上游为本平台之外的 ZTE/Connac2/3 芯片追加的 mt76 补丁：
           # 240 依赖 ZTE kernel 7.3 的 mtk_wed.h 扩展，310 与 mt76 上游源码行号不匹配；
           # MT7621 仅用 mt7603e/mt7615e，这些补丁均不适用

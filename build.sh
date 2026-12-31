@@ -481,6 +481,11 @@ build_target() {
 				sed -i 's/-Wframe-larger-than=1408/-Wframe-larger-than=2048/g' "$mk"
 			fi
 		done
+		# mt76 240 补丁依赖 ZTE kernel 7.3 的 mtk_wed.h 扩展（direct_tx_has_space/enqueue），
+		# ramips/mt7621 (linux-6.12) 无这些符号且无 WED 硬件，本地移除该补丁
+		rm -f package/kernel/mt76/patches/240-wed-direct-wfdma-host-txfree-and-wifi7-mlo.patch
+		# 清理已应用过该补丁的 mt76 解包目录，确保重新解包编译
+		rm -rf "$ZWRT_DIR/build_dir/target-mipsel_24kc_musl/linux-ramips_mt7621/mt76-"*
 	fi
 
 	make download -j"$JOBS"

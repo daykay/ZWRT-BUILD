@@ -189,7 +189,7 @@ jobs:
           cd zwrt
           make defconfig
 
-      - name: 放宽 zmesh 栈帧限制（AC2100 / mipsel）
+      - name: AC2100 / mipsel 本地编译绕过
         if: matrix.key == 'ac2100'
         working-directory: zwrt
         run: |
@@ -202,6 +202,9 @@ jobs:
             fi
           done
           grep -n 'frame-larger-than' package/fxfall/zmesh/zmesh/Makefile || true
+          # mt76 240 补丁依赖 ZTE kernel 7.3 的 mtk_wed.h 扩展（direct_tx_has_space/enqueue），
+          # ramips/mt7621 (linux-6.12) 无这些符号且无 WED 硬件，本地移除该补丁
+          rm -f package/kernel/mt76/patches/240-wed-direct-wfdma-host-txfree-and-wifi7-mlo.patch
 
       - name: 下载源码
         working-directory: zwrt

@@ -491,14 +491,21 @@ build_target() {
 		         316-mt7990-separate-station-indices-per-band.patch; do
 			rm -f "package/kernel/mt76/patches/$p"
 		done
-		# 原版 mt76 源码在 mac80211.c 引用 ieee80211_rx_status.no_flow_learn，
-		# ramips backports-6.18 无该字段，补一个仅删除该行的小补丁
-		cat > package/kernel/mt76/patches/901-ac2100-drop-no-flow-learn.patch <<'EOF'
+		# 原版 mt76 源码引用 backports-6.18 没有的 no_flow_learn 与 NL80211_IFTYPE_NAN_DATA，
+		# 补一个仅适配这两处的小补丁
+		rm -f package/kernel/mt76/patches/901-ac2100-drop-no-flow-learn.patch
+		cat > package/kernel/mt76/patches/901-ac2100-backports-compat.patch <<'EOF'
 diff --git a/mac80211.c b/mac80211.c
 --- a/mac80211.c
 +++ b/mac80211.c
 @@ -1419 +1419,0 @@
 -	status->no_flow_learn = mstat.no_flow_learn;
+diff --git a/tx.c b/tx.c
+--- a/tx.c
++++ b/tx.c
+@@ -840 +840 @@
+-		     info->control.vif->type == NL80211_IFTYPE_NAN_DATA) &&
++             info->control.vif->type == NL80211_IFTYPE_NAN) &&
 EOF
 		# 清理已应用过该补丁的 mt76 解包目录，确保重新解包编译
 		rm -rf "$ZWRT_DIR/build_dir/target-mipsel_24kc_musl/linux-ramips_mt7621/mt76-"*

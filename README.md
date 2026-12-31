@@ -1,6 +1,6 @@
 # ZWRT 自用固件构建仓库
 
-本仓库用于维护基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `next` 分支的固件编译配置，支持通过 GitHub Actions 云端编译，也提供兼容 Debian / Ubuntu 的本地编译脚本，并可自动发布到 GitHub Releases。
+本仓库用于维护基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) `master` 分支的固件编译配置，支持通过 GitHub Actions 云端编译，也提供兼容 Debian / Ubuntu 的本地编译脚本，并可自动发布到 GitHub Releases。
 
 ## 支持机型
 
@@ -39,7 +39,7 @@
 ### 构建流程
 
 1. 安装 Debian / Ubuntu 构建依赖。
-2. 完整克隆 `fxfall/ZWRT` 的 `next` 分支（保留完整提交历史，保证固件版本号正确）。
+2. 完整克隆 `fxfall/ZWRT` 的 `master` 分支（保留完整提交历史，保证固件版本号正确）。
 3. 恢复并保存 `zwrt/.ccache` 与 `zwrt/dl` 缓存；ccache 与 dl 缓存始终启用。
 4. 添加 Vantage feed、自定义 rootfs 文件、Vantage 官方签名公钥以及 `fwupdate` 配置。
 5. 更新并安装 feeds，应用对应 `.config`（自动确保 `CONFIG_DEVEL=y` 与 `CONFIG_CCACHE=y`）。
@@ -62,7 +62,7 @@
 
 ## 本地编译（Debian / Ubuntu）
 
-根目录的 `build.sh` 复刻云端工作流逻辑，默认每次运行都会拉取上游最新 `next` 提交，并复用已有 `.ccache`、`dl`、`build_dir`、`staging_dir` 以加快增量编译。
+根目录的 `build.sh` 复刻云端工作流逻辑，默认每次运行都会拉取上游最新 `master` 提交，并复用已有 `.ccache`、`dl`、`build_dir`、`staging_dir` 以加快增量编译。
 
 ### 基本用法
 
@@ -96,7 +96,7 @@
 | --- | --- | --- |
 | `GITHUB_TOKEN` / `GH_TOKEN` | 空 | GitHub 上传 Token，需要 `contents: write` 权限；未设置时会尝试 `gh auth token` |
 | `GITHUB_REPOSITORY` | 从当前仓库 `origin` 推断 | `owner/repo`，用于发布 Release 与生成 `fwupdate` 配置 |
-| `ZWRT_DIR` | `$HOME/ZWRT` | 上游源码目录；存在时会 fetch + reset 到最新 `next` |
+| `ZWRT_DIR` | `$HOME/ZWRT` | 上游源码目录；存在时会 fetch + reset 到最新 `master` |
 | `RELEASE_DIR` | `<脚本目录>/release` | 本地产物输出目录 |
 | `JOBS` | `nproc` | 并行编译任务数 |
 
@@ -137,5 +137,5 @@ release/
 
 ## 上游与依赖
 
-- 固件源码：[fxfall/ZWRT](https://github.com/fxfall/ZWRT)（`next` 分支）
+- 固件源码：[fxfall/ZWRT](https://github.com/fxfall/ZWRT)（`master` 分支）
 - Vantage 主题：[anothaDev/luci-theme-vantage](https://github.com/anothaDev/luci-theme-vantage)

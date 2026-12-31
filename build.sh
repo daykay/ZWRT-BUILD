@@ -2,7 +2,7 @@
 #
 # SK-D840N / AC2100 ZWRT 本地编译脚本（兼容 Debian / Ubuntu）
 # 参考 .github/workflows/build-firmware.yml：
-#   - 每次运行都会拉取 fxfall/ZWRT next 最新提交并重置工作区
+#   - 每次运行都会拉取 fxfall/ZWRT master 最新提交并重置工作区
 #   - 编译 SK-D840N 与 AC2100 固件，复用 .ccache 与 dl 缓存
 #   - 生成产物与发布说明，并自动创建 / 更新 GitHub Release（tag 为日期 YYYY-MM-DD，当天所有机型合并到一个 Release；不删除历史 Release）
 #
@@ -24,7 +24,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ZWRT_DIR="${ZWRT_DIR:-$HOME/ZWRT}"
 RELEASE_DIR="${RELEASE_DIR:-$SCRIPT_DIR/release}"
 UPSTREAM_REPO="${UPSTREAM_REPO:-https://github.com/fxfall/ZWRT.git}"
-UPSTREAM_REF="${UPSTREAM_REF:-next}"
+UPSTREAM_REF="${UPSTREAM_REF:-master}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 1)}"
 DO_UPLOAD=1
 SKIP_DEPS=0
@@ -54,7 +54,7 @@ usage() {
 环境变量:
   GITHUB_TOKEN / GH_TOKEN   GitHub Token（需要 repo / contents 写权限）
   GITHUB_REPOSITORY         owner/repo（默认从当前仓库 origin 推断）
-  ZWRT_DIR                  上游源码目录（默认 $HOME/ZWRT，每次构建都会 fetch + reset 到最新 next）
+  ZWRT_DIR                  上游源码目录（默认 $HOME/ZWRT，每次构建都会 fetch + reset 到最新 master）
   RELEASE_DIR               固件产物目录（默认 <脚本目录>/release）
   JOBS                      并行编译数（默认 nproc）
 EOF
@@ -314,7 +314,7 @@ header = "\n".join([
     "| 管理地址 | http://192.168.1.1:80/ |",
     "| 登录用户 | `root` |",
     "| 登录密码 | 空密码（首次登录时密码框留空即可，SSH 同样免密） |",
-    f"| 源码 | `fxfall/ZWRT@{zwrt_sha}`（ref `next`） |",
+    f"| 源码 | `fxfall/ZWRT@{zwrt_sha}`（ref `master`） |",
     f"| 配置仓库 | `{repo}@{cfg_sha}` |",
     "| 触发方式 | 本地编译 |",
 ])
